@@ -3,6 +3,7 @@ package com.astryxion.inventoryrestore;
 import java.util.OptionalInt;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -26,11 +27,10 @@ public final class DeathSlotTags {
             return OptionalInt.empty();
         }
         var tag = data.copyTag();
-        if (!tag.contains(SLOT_KEY)) {
+        if (!tag.contains(SLOT_KEY, Tag.TAG_INT)) {
             return OptionalInt.empty();
         }
-        var value = tag.getInt(SLOT_KEY);
-        return value.isPresent() ? OptionalInt.of(value.get()) : OptionalInt.empty();
+        return OptionalInt.of(tag.getInt(SLOT_KEY));
     }
 
     public static void clear(ItemStack stack) {
