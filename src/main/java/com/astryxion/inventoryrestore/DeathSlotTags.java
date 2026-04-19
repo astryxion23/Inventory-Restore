@@ -2,10 +2,9 @@ package com.astryxion.inventoryrestore;
 
 import java.util.OptionalInt;
 
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 
 /**
  * Persists the inventory slot index on dropped items so pickups can restore layout.
@@ -16,34 +15,26 @@ public final class DeathSlotTags {
     private DeathSlotTags() {}
 
     public static void tag(ItemStack stack, int slot) {
-        var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        CompoundTag tag = stack.getOrCreateTag();
         tag.putInt(SLOT_KEY, slot);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
     public static OptionalInt read(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) {
-            return OptionalInt.empty();
-        }
-        var tag = data.copyTag();
-        if (!tag.contains(SLOT_KEY, Tag.TAG_INT)) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(SLOT_KEY, Tag.TAG_INT)) {
             return OptionalInt.empty();
         }
         return OptionalInt.of(tag.getInt(SLOT_KEY));
     }
 
     public static void clear(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null) {
             return;
         }
-        var tag = data.copyTag();
         tag.remove(SLOT_KEY);
         if (tag.isEmpty()) {
-            stack.remove(DataComponents.CUSTOM_DATA);
-        } else {
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            stack.setTag(null);
         }
     }
 }

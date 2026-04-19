@@ -15,12 +15,11 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.common.util.TriState;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
  * Remembers inventory layout on death and steers pickups back into the same slots.
@@ -76,7 +75,7 @@ public final class DeathRestoreHandler {
             if (remainder.amount <= 0) {
                 continue;
             }
-            if (!ItemStack.isSameItemSameComponents(remainder.template, drop)) {
+            if (!ItemStack.isSameItemSameTags(remainder.template, drop)) {
                 continue;
             }
             if (drop.getCount() <= remainder.amount) {
@@ -89,11 +88,11 @@ public final class DeathRestoreHandler {
     }
 
     @SubscribeEvent
-    public void onItemPickupPre(ItemEntityPickupEvent.Pre event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player)) {
+    public void onItemPickup(EntityItemPickupEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        ItemEntity entity = event.getItemEntity();
+        ItemEntity entity = event.getItem();
         ItemStack stack = entity.getItem();
         OptionalInt slotOpt = DeathSlotTags.read(stack);
         if (slotOpt.isEmpty()) {
@@ -106,7 +105,7 @@ public final class DeathRestoreHandler {
             return;
         }
 
-        event.setCanPickup(TriState.FALSE);
+        event.setCanceled(true);
 
         ItemStack incoming = stack.copy();
         DeathSlotTags.clear(incoming);
@@ -138,7 +137,10 @@ public final class DeathRestoreHandler {
 
     @SubscribeEvent
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        PENDING_DEATH_LAYOUT.remove(event.getEntity().getUUID());
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        PENDING_DEATH_LAYOUT.remove(player.getUUID());
     }
 
     /**
@@ -155,7 +157,7 @@ public final class DeathRestoreHandler {
             inv.setChanged();
             return ItemStack.EMPTY;
         }
-        if (ItemStack.isSameItemSameComponents(cur, incoming)) {
+        if (ItemStack.isSameItemSameTags(cur, incoming)) {
             int room = cur.getMaxStackSize() - cur.getCount();
             if (room >= incoming.getCount()) {
                 cur.grow(incoming.getCount());
